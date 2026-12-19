@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>shopbridge</ID>
+  <Name>店铺桥接 | Shop Bridge</Name>
+  <Author>ShopBridge contributors</Author>
+  <ModVersion>13.22.0</ModVersion>
+  <Description>把店铺与化学操作暴露成本机 HTTP JSON，监听 127.0.0.1:17890，不联网、不上传。调试接口默认禁用。</Description>
+  <Capabilities>
+    <Capability>files</Capability>
+    <Capability>network</Capability>
+  </Capabilities>
+  <Assemblies>
+    <Assembly>ShopBridge.dll</Assembly>
+  </Assemblies>
+</Manifest>

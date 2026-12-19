@@ -1,0 +1,15 @@
+ShopBridge 0.116.0（公开仓库预编译版）
+manifest：13.22.0
+游戏版本：Probably Stolen v1.0.1.5
+
+文件 SHA-256：
+A641A292CC43FA1EC315FD5FBF9819B063CDAAE6A18836F3F4FEAC5034D3991C  ShopBridge.dll
+851C19FDA9A9581AC8BD56819AA61CA47E74F0CF7577F894C1E96347B003EE6C  manifest.xml
+
+与作者测试版相比，公开版只把日志路径改为运行时按当前 Windows 用户生成：
+%LOCALAPPDATA%\ShopBridge\shopbridge.log
+玩法和接口不变。
+
+安装：把 ShopBridge.dll 和 manifest.xml 放到
+<游戏目录>/Mods/ShopBridge/
+然后启动游戏并批准启用模组。

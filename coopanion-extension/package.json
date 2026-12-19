@@ -1,0 +1,40 @@
+{
+  "name": "cortico-world-probably-stolen",
+  "version": "0.3.0",
+  "type": "module",
+  "description": "让桌宠当《深空当铺》的店长：接客、议价、批发、鉴定、打伪人、出门拾荒，全部通过 ShopBridge 模组的本地接口。",
+  "keywords": [
+    "cortico-world",
+    "cortico",
+    "probably-stolen",
+    "shopkeeper",
+    "game"
+  ],
+  "license": "MIT",
+  "main": "./src/index.ts",
+  "cortico": {
+    "kind": "world",
+    "api": 6,
+    "displayName": "深空当铺",
+    "describe": "describe.json",
+    "tags": [
+      "game",
+      "shopkeeper"
+    ],
+    "locales": {
+      "zh": {
+        "displayName": "深空当铺",
+        "description": "让桌宠当店长：接客议价、批发收货、鉴定估价、开枪处理伪人、关店后出门拾荒。需要游戏内安装 ShopBridge 模组并开启 127.0.0.1:17890。"
+      },
+      "en": {
+        "displayName": "Probably Stolen",
+        "description": "Runs the pawn shop: serving customers, wholesale deals, appraisal, shooting impostors and night scavenging. Requires the in-game ShopBridge mod listening on 127.0.0.1:17890."
+      }
+    }
+  },
+  "files": [
+    "README.md",
+    "describe.json",
+    "src"
+  ]
+}

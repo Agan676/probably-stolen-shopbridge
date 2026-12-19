@@ -1,0 +1,1976 @@
+{
+  "tools": [
+    {
+      "name": "ps_state",
+      "description": "读取当前店铺状态：现金、天数、在店客人、议价台物品、可售清单、卷帘与当日进度。",
+      "summary": {
+        "zh": "看一眼店里现在什么情况。",
+        "en": "Read the current shop state."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_client",
+      "description": "读当前客人画像：名字、id、想买的品类(buyTags)、点名要的货(buyIds)、不收的货、能否举报、是否伪人(isAug)。",
+      "summary": {
+        "zh": "认人：这位客人要什么、是不是伪人。",
+        "en": "Identify the current customer and their request."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_items",
+      "description": "列出各区里所有物品的 id 与中文名，用来把菜单上看不懂的货翻译成可用的 id。",
+      "summary": {
+        "zh": "查货的 id：中文名对不上 id 就用它。",
+        "en": "List item ids and names."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "按名字或 id 过滤，可留空"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_showcase",
+      "description": "读橱窗内容。橱窗用来展示货物与霓虹灯牌以吸引买家卖家，不是谈判柜台。",
+      "summary": {
+        "zh": "看橱窗里摆了哪些货和灯牌。",
+        "en": "Read what is on display."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_tags",
+      "description": "列出各区每件货的品类标签（FOOD/HOUSEHOLD/MEDICAL/MATERIAL/ENERGY_CELL 等），和客人 buyTags 是同一套字符串。想知道某件货能卖给谁就用它。",
+      "summary": {
+        "zh": "看每件货属于什么品类。",
+        "en": "List item category tags."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "只显示含此标签的货，可留空"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_stock_for_client",
+      "description": "按当前客人的 buyTags 自动挑货：把主库存/橱窗里属于它想要品类的货摆到谈判柜台，并把不需要的收回橱窗。售货前用它代替瞎摆。",
+      "summary": {
+        "zh": "按客人要的品类自动配货上柜台。",
+        "en": "Stock the counter by the customer tags."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_stock",
+      "description": "把货物或灯牌摆进橱窗。参数 items 是物品 id 列表（如 [\"sign_food\",\"processed_meat\"]），source 默认从主库存取货。",
+      "summary": {
+        "zh": "把货和灯牌摆上橱窗。",
+        "en": "Put goods and neon signs on display."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "物品 id 列表"
+          },
+          "source": {
+            "type": "string",
+            "description": "从哪个区域取货：inv(主库存,默认)、back(柜台)、front(客人摆出的货)"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      }
+    },
+    {
+      "name": "ps_serve",
+      "description": "接待下一位客人（自己按铃）：按铃 → 读身份和意图(intent) → 伪人开枪 / 买家就把对得上品类的货配齐卖掉。对既买又卖的双向客人，会把买卖两边分开：先把我们的货卖给他，再把『对方还带卖』的清单报回来，由你用 ps_buy_one/ps_buy_wholesale 决定买不买（不再一口气全收），处理完 ps_dismiss。剩余客人 clientsLeft=0 时不会按铃。店里已有客人时会拒绝再按铃。",
+      "summary": {
+        "zh": "接待下一位客人，自动判断买卖与伪人。",
+        "en": "Serve the next customer, handling buyers, sellers and impostors."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "shootImpostors": {
+            "type": "boolean",
+            "description": "遇到伪人是否开枪，默认 true"
+          },
+          "acceptWholesale": {
+            "type": "boolean",
+            "description": "遇到卖家是否接受批发，默认 true"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_pages",
+      "description": "看卖家带来的物品分成了几页、现在第几页，并列出当前页（front）的货和全部页里的货名。带 d 就翻页（d=1 下一页，-1 上一页）。博士/大卖家一次带好几页货时用。",
+      "summary": {
+        "zh": "翻看卖家带来的多页货。",
+        "en": "Browse the seller item pages."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "d": {
+            "type": "number",
+            "description": "翻页偏移：1 或 -1；不给就是只看"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_barter",
+      "description": "看当前以物易物报价：对方要什么（条件 id/tag、库存里能对上的候选）、给了什么、条件是否满足。把要交的货用 ps_moveitem 放到柜台，再 ps_accept。",
+      "summary": {
+        "zh": "看以物易物要什么。",
+        "en": "Read the barter offer."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_barterset",
+      "description": "换一套以物易物报价（有多套时）。给 d=1 或 -1 往后/往前翻。",
+      "summary": {
+        "zh": "换一套以物易物报价。",
+        "en": "Cycle barter offer sets."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "d": {
+            "type": "number",
+            "description": "偏移，默认 1"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_info",
+      "description": "看情贩子这条情报的价格：费用、现金、付不付得起；想买就 ps_accept（会扣钱），不买 ps_dismiss。",
+      "summary": {
+        "zh": "看情报贩子的价格。",
+        "en": "Read the information dealer price."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_accept",
+      "description": "按下界面的主要按钮：接受报价（以物易物成交 / 买情报 / 接受交易报价）。用之前先确认条件满足（ps_barter / ps_info）。",
+      "summary": {
+        "zh": "接受当前报价。",
+        "en": "Accept the current offer."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_moveitem",
+      "description": "把某件货从一个区域挪到另一个区域（inv/showcase/back/front）。以物易物时把要交的货挪到 back 柜台，或把不要的退回。",
+      "summary": {
+        "zh": "在区域间挪一件货。",
+        "en": "Move one item between regions."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "来源区域，默认 inv"
+          },
+          "i": {
+            "type": "number",
+            "description": "来源区域下标"
+          },
+          "to": {
+            "type": "string",
+            "description": "目标区域，默认 back"
+          }
+        },
+        "required": [
+          "i"
+        ]
+      }
+    },
+    {
+      "name": "ps_events",
+      "description": "列出当前生效的店铺事件及其价格影响（如“供水危机 +50%”）。物品条目上的 [事件「…」…] 就是这些。",
+      "summary": {
+        "zh": "看当前影响价格的事件。",
+        "en": "List active price events."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_bargains",
+      "description": "看现在能怎么讲价：可用类型（给顾客打折/抬价/要求卖家降价/要求加价/勒索/威胁伪人）、可选幅度、成功率和对方直接走人的概率。",
+      "summary": {
+        "zh": "看能怎么讲价、成功率多少。",
+        "en": "List bargain options and odds."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_bargain",
+      "description": "讲价：t=0 给顾客打折(Discount)、1 抬价(Markup)、2 给卖家加价(BuyingMarkup)、3 要求卖家降价(BuyingDiscount)、4 勒索(Blackmail)、5 威胁伪人(Threaten)；p 是百分比（0/1/2/3 需要）。先用 ps_bargains 看可用性和成功率。",
+      "summary": {
+        "zh": "讲价。",
+        "en": "Make a bargain offer."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "number",
+            "description": "0 折扣 1 抬价 2 买加价 3 买降价 4 勒索 5 威胁"
+          },
+          "p": {
+            "type": "number",
+            "description": "百分比"
+          }
+        },
+        "required": [
+          "t"
+        ]
+      }
+    },
+    {
+      "name": "ps_faucet",
+      "description": "看水龙头当前给什么水（沟渠水/铁锈水）以及能不能切换；带 toggle:true 切到另一种。",
+      "summary": {
+        "zh": "看/切换水龙头水源。",
+        "en": "Read or toggle the faucet water source."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "toggle": {
+            "type": "boolean",
+            "description": "true 则切换一次"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_tankexpand",
+      "description": "给储水罐扩容：tankK/tankI 是储水罐位置，matK/matI 是材料（废金属或金属锭）。",
+      "summary": {
+        "zh": "储水罐扩容。",
+        "en": "Expand the water tank with a material."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tankK": {
+            "type": "string"
+          },
+          "tankI": {
+            "type": "number"
+          },
+          "matK": {
+            "type": "string"
+          },
+          "matI": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "tankI",
+          "matI"
+        ]
+      }
+    },
+    {
+      "name": "ps_dismiss",
+      "description": "送走当前客人（红叉）。ps_serve 只报卖家货、不再自动买；看完货不买或买完想结束，就调它。对话/剧情进行中会拒绝（force:true 可强制）。",
+      "summary": {
+        "zh": "送走当前客人。",
+        "en": "Dismiss the current customer."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "description": "强制送走（即使是剧情对话中也送）"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_counter",
+      "description": "把橱窗里的货物挪到谈判柜台（灯牌与证书不动），或 action=back 把柜台没卖掉的货收回橱窗。成交前才需要挪上柜台。",
+      "summary": {
+        "zh": "把货摆上柜台 / 收回橱窗。",
+        "en": "Move goods between showcase and counter."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "to_counter(默认) / back"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_sellable",
+      "description": "像需求高亮一样列出现有的货里哪些能卖给当前客人：逐件标出区域/下标、可卖与违禁标记；也会给出治安风险提示。卖之前先看它。",
+      "summary": {
+        "zh": "列出哪些货能卖给这位客人。",
+        "en": "List items sellable to this customer."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_sell_all",
+      "description": "把柜台上客人想买的货全部卖出（等价于点界面上的「出售N物品」）。",
+      "summary": {
+        "zh": "把台上的货卖给客人。",
+        "en": "Sell everything on the counter that the customer wants."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_buy_wholesale",
+      "description": "接受当前卖家的整车批发（等价于点「接受批发」）。补给运输员的货默认不买（确实要买加 force:true）。",
+      "summary": {
+        "zh": "整批收下卖家的货。",
+        "en": "Take the whole wholesale lot."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "description": "强制购买（无视补给运输员的过滤）"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_buy_one",
+      "description": "只买客人的某一件货：先把柜台清空，只把 front 里第 index 件挪上谈判台，再点收购。用来逐件比价，免得不小心整车买下买不起。补给运输员的货默认不买（确实要买加 force:true）。",
+      "summary": {
+        "zh": "逐件挑货买一件。",
+        "en": "Buy a single item from the seller."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "number",
+            "description": "front 里的下标，从 0 开始；先用 ps_items 看清单"
+          },
+          "force": {
+            "type": "boolean",
+            "description": "强制购买（无视补给运输员的过滤）"
+          }
+        },
+        "required": [
+          "index"
+        ]
+      }
+    },
+    {
+      "name": "ps_services",
+      "description": "列出可选的夜间服务（保险、清洁、盘查预警、善后人等）：是否已解锁、当日是否启用、单价。",
+      "summary": {
+        "zh": "看今晚能买哪些服务。",
+        "en": "List night services."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_service",
+      "description": "开关一项夜间服务。要在打烊后、睡觉前调用，费用计入当晚结算。",
+      "summary": {
+        "zh": "开关夜间服务。",
+        "en": "Toggle a night service."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "服务 id，如 INSURANCE_SERVICE / JANITORIAL_SERVICE / POWER_SERVICE"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "true 开启、false 关闭"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "ps_appraise",
+      "description": "鉴定谈判台上那件物品的真实价值（等同于用放大镜看），并给出售价建议与手续费档位。",
+      "summary": {
+        "zh": "用放大镜看这件货值多少。",
+        "en": "Appraise the item on the counter."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_estimate",
+      "description": "向客人报出鉴定估价。估价越接近真实价值，手续费加成越高（完美 +15%）。",
+      "summary": {
+        "zh": "把估价报给客人。",
+        "en": "Give the customer an appraisal estimate."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "估价数值"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+    },
+    {
+      "name": "ps_shooting",
+      "description": "看枪械/枪击结算状态：shootingMode、isShot、canShoot、lockBell（铃铛锁定计数）、shootout、arrested。按铃没反应时查它。",
+      "summary": {
+        "zh": "看枪和结算状态。",
+        "en": "Read shooting state."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_shoot",
+      "description": "对当前客人举枪并开火。只对伪人(isAug)或通缉犯使用，误杀平民会扣声望。",
+      "summary": {
+        "zh": "瞄准并开枪。",
+        "en": "Aim and fire."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_report",
+      "description": "按治安报警器举报当前客人（通缉犯可换赏金，但举报过的固定 NPC 不会再出现）。",
+      "summary": {
+        "zh": "按报警器举报。",
+        "en": "Report the customer to security."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_shutter",
+      "description": "开关卷帘门。开门营业或关店都走这里。",
+      "summary": {
+        "zh": "开卷帘或关卷帘。",
+        "en": "Open or close the shutter."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "true 开、false 关"
+          }
+        },
+        "required": [
+          "open"
+        ]
+      }
+    },
+    {
+      "name": "ps_texts",
+      "description": "读当前屏幕上所有文字：对话、菜单、报告都能看。想确认客人说了什么、界面弹出了什么用它。",
+      "summary": {
+        "zh": "看屏幕上写了什么。",
+        "en": "Read on-screen text."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_phone",
+      "description": "打开墙上的电话。打开后用 ps_texts 看菜单，或 ps_dial 拨号。",
+      "summary": {
+        "zh": "打开电话。",
+        "en": "Open the phone."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_dial",
+      "description": "按号码拨电话：会逐个点数字键再等接通，接通后返回对方说的话。已知号码见 ps_numbers。",
+      "summary": {
+        "zh": "拨号打电话。",
+        "en": "Dial a phone number."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "号码，例如 51189（奥丁）或 8376（王尔德）"
+          }
+        },
+        "required": [
+          "number"
+        ]
+      }
+    },
+    {
+      "name": "ps_numbers",
+      "description": "列出已知电话号码：王尔德(技术树)、奥丁、矿业、药剂、化学、革命商人。",
+      "summary": {
+        "zh": "看已知电话号码。",
+        "en": "List known phone numbers."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_tech",
+      "description": "列出王尔德服务（科技树）全部升级：id、标题、价格、是否已解锁、前置是否满足、买不买得起。",
+      "summary": {
+        "zh": "看科技树有什么可买。",
+        "en": "List tech tree upgrades."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_buy_tech",
+      "description": "买一项科技树升级（先查前置和价格，会真扣钱）。",
+      "summary": {
+        "zh": "买一项升级。",
+        "en": "Buy a tech upgrade."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "升级 id，如 SEC_GRACE / WILD_FIXER / POWER_HIJACK"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "ps_calendar",
+      "description": "打开店里的日历，能看到房租到期、当前事件；打开后用 ps_texts 读内容。",
+      "summary": {
+        "zh": "看日历和事件。",
+        "en": "Open the calendar."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_water",
+      "description": "读某个区域里那件容器中的水：体积、容量、纯净度、各项成分。做水生意时用它对比净化前后。",
+      "summary": {
+        "zh": "看这罐水多干净。",
+        "en": "Read water purity."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "k": {
+            "type": "string",
+            "description": "区域，默认 back(柜台)"
+          },
+          "i": {
+            "type": "number",
+            "description": "该区域里的下标，先用 ps_items 看"
+          }
+        },
+        "required": [
+          "i"
+        ]
+      }
+    },
+    {
+      "name": "ps_tablet",
+      "description": "自动从 inv/back 找一片净水药片（water_tablet）丢进指定容器，会消耗药片。药片清微生物、化学污染物和有机废物，清不掉重金属与矿物。",
+      "summary": {
+        "zh": "丢一片净水药片。",
+        "en": "Add a purification tablet."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "k": {
+            "type": "string",
+            "description": "区域，默认 back"
+          },
+          "i": {
+            "type": "number",
+            "description": "水罐下标"
+          }
+        },
+        "required": [
+          "i"
+        ]
+      }
+    },
+    {
+      "name": "ps_lamp",
+      "description": "设置霓虹灯牌瞄准的卖家类型：foodThief(食物)、pettyThief(日用品)、thief(通用)。灯牌要摆在橱窗里才起作用。",
+      "summary": {
+        "zh": "把灯牌调成要招的那类卖家。",
+        "en": "Aim a neon sign at a seller type."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "i": {
+            "type": "number",
+            "description": "橱窗里灯牌的下标"
+          },
+          "target": {
+            "type": "string",
+            "description": "foodThief / pettyThief / thief"
+          }
+        },
+        "required": [
+          "i",
+          "target"
+        ]
+      }
+    },
+    {
+      "name": "ps_rep",
+      "description": "读五个派系的声望：下层区、上层区、治安部、黑市、革命军（strength/influence）。",
+      "summary": {
+        "zh": "看各派系声望。",
+        "en": "Read faction reputation."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_check",
+      "description": "查真假：kind=injector 查免疫宁注射器（厂商/型号/异常），kind=cigarette 查海明威香烟（封签/标志/字形/盒型异常）。没有任何 issue 就是正品。",
+      "summary": {
+        "zh": "验货真假：注射器或香烟。",
+        "en": "Check whether an item is counterfeit."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "injector 或 cigarette"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      }
+    },
+    {
+      "name": "ps_machines",
+      "description": "列出店里已登记的机器（序号+名字），可选 m 参数时同时列出这台机器的槽位类型与内容。",
+      "summary": {
+        "zh": "看有哪些机器、槽里有什么。",
+        "en": "List machines and their slots."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "m": {
+            "type": "number",
+            "description": "机器序号，给了就查它的槽位"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_move",
+      "description": "在机器槽之间搬东西（跨机器也行）。from/to 是机器序号，fs/ts 是槽序号。",
+      "summary": {
+        "zh": "把东西从一个槽搬到另一个槽。",
+        "en": "Move an item between machine slots."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "number",
+            "description": "源机器序号"
+          },
+          "fs": {
+            "type": "number",
+            "description": "源槽序号"
+          },
+          "to": {
+            "type": "number",
+            "description": "目标机器序号"
+          },
+          "ts": {
+            "type": "number",
+            "description": "目标槽序号"
+          }
+        },
+        "required": [
+          "from",
+          "fs",
+          "to",
+          "ts"
+        ]
+      }
+    },
+    {
+      "name": "ps_blend",
+      "description": "搅拌机打碎：把原料网格的东西打进容器。m 是搅拌机序号，grid 默认 1（原料），slot 默认 2（容器）。",
+      "summary": {
+        "zh": "按搅拌机的启动。",
+        "en": "Run the blender."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "m": {
+            "type": "number",
+            "description": "搅拌机序号"
+          },
+          "grid": {
+            "type": "number",
+            "description": "原料槽序号，默认 1"
+          },
+          "slot": {
+            "type": "number",
+            "description": "容器槽序号，默认 2"
+          }
+        },
+        "required": [
+          "m"
+        ]
+      }
+    },
+    {
+      "name": "ps_pour",
+      "description": "把主库存里第 i 件容器里的液体全倒进机器 m 槽 s 里的容器（一次倒空整瓶）。",
+      "summary": {
+        "zh": "倒液体进机器里的容器。",
+        "en": "Pour liquids into a container on a machine."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "i": {
+            "type": "number",
+            "description": "主库存里源物品的下标"
+          },
+          "m": {
+            "type": "number",
+            "description": "机器序号"
+          },
+          "s": {
+            "type": "number",
+            "description": "机器槽序号"
+          }
+        },
+        "required": [
+          "i",
+          "m",
+          "s"
+        ]
+      }
+    },
+    {
+      "name": "ps_boost",
+      "description": "给机器用一次性涡轮增压（蒸发器整晚的活立刻干完）。",
+      "summary": {
+        "zh": "让机器立刻干完。",
+        "en": "Boost a machine to finish instantly."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "m": {
+            "type": "number",
+            "description": "机器序号"
+          }
+        },
+        "required": [
+          "m"
+        ]
+      }
+    },
+    {
+      "name": "ps_press",
+      "description": "成型机压片：先选中配方再点输出。recipe 例如 dream_dust；m 是成型机序号，cs 容器槽默认 1，og 产出槽默认 2。",
+      "summary": {
+        "zh": "压成成品（如梦尘）。",
+        "en": "Press the product (e.g. dream dust)."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "m": {
+            "type": "number",
+            "description": "成型机序号"
+          },
+          "recipe": {
+            "type": "string",
+            "description": "配方 id，如 dream_dust"
+          },
+          "cs": {
+            "type": "number",
+            "description": "容器槽，默认 1"
+          },
+          "og": {
+            "type": "number",
+            "description": "产出槽，默认 2"
+          }
+        },
+        "required": [
+          "m",
+          "recipe"
+        ]
+      }
+    },
+    {
+      "name": "ps_recipes",
+      "description": "列出成型机可用的全部配方 id。",
+      "summary": {
+        "zh": "看成型机有哪些配方。",
+        "en": "List finisher recipes."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_inspect",
+      "description": "验一件货真假：标的物品必须带「可检查」标签。主库存没有放大镜就不能验；验出问题就是假货。返回是否可检查、问题项、有没有放大镜。",
+      "summary": {
+        "zh": "用放大镜验货真假。",
+        "en": "Inspect an item for authenticity."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "k": {
+            "type": "string",
+            "description": "区域，默认 back"
+          },
+          "i": {
+            "type": "number",
+            "description": "该区域里的下标"
+          }
+        },
+        "required": [
+          "i"
+        ]
+      }
+    },
+    {
+      "name": "ps_dialog",
+      "description": "看当前对话状态：是否在进行、有没有选项、是不是等着点击继续。导师/剧情 NPC 的长对话先用它或 ps_serve 推进。",
+      "summary": {
+        "zh": "看当前对话和选项。",
+        "en": "Read the current dialogue."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_advance",
+      "description": "推进对话（点一下继续）。没有选项的长对话用这个一句句过；有选项时用 ps_choose。",
+      "summary": {
+        "zh": "推进对话。",
+        "en": "Advance the dialogue."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_choices",
+      "description": "列出当前对话的选项（电话里对方问的问题、要不要让谁来、订购什么），带文字和编号。回复用 ps_choose。",
+      "summary": {
+        "zh": "看对话里能怎么回答。",
+        "en": "List dialogue choices."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_choose",
+      "description": "选择对话选项：给 text（包含几个字即可）或给 i（ps_choices 里显示的按钮编号）。选完会把对方的新话和新选项一起带回来。",
+      "summary": {
+        "zh": "回答对话选项。",
+        "en": "Pick a dialogue choice."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "选项文字的一部分"
+          },
+          "i": {
+            "type": "number",
+            "description": "按钮编号（ps_choices 输出的 i=）"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_containers",
+      "description": "列出店里所有可打开的容器（储藏区、背包、腰包、箱子）：编号、主人名字、里面每件货的下标/id/名字和违禁/赃物标记。客人要的货在容器里时用它。",
+      "summary": {
+        "zh": "看储藏区/背包里有什么。",
+        "en": "List openable containers and contents."
+      },
+      "tags": [
+        "read"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_takeout",
+      "description": "从容器里取出一件货放到商铺区域（默认主库存 inv，也可 showcase / back），让客人要的货能从储藏区/背包里拿出来卖。",
+      "summary": {
+        "zh": "把容器里的货拿出来。",
+        "en": "Take an item out of a container."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "c": {
+            "type": "number",
+            "description": "容器编号，来自 ps_containers"
+          },
+          "i": {
+            "type": "number",
+            "description": "容器里那件货的下标"
+          },
+          "to": {
+            "type": "string",
+            "description": "放到哪：inv(默认) / showcase / back"
+          }
+        },
+        "required": [
+          "c",
+          "i"
+        ]
+      }
+    },
+    {
+      "name": "ps_day_end",
+      "description": "关店并睡觉，结束这一天。会自动关卷帘、按床、等「第N天」变化，并关掉随后的夜间报告弹窗。一天只调一次。",
+      "summary": {
+        "zh": "收工睡觉，进入下一天。",
+        "en": "Close up and sleep into the next day."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ps_go_out",
+      "description": "关店后出门。第一步带 id 出门（dumping_ground 垃圾场 / commissary 配给站 / dr_jackson 博士），第二步 action=scavenge 拾荒，第三步 action=return 回店。不带 action 就是出门。",
+      "summary": {
+        "zh": "出门、拾荒、回店。",
+        "en": "Go out, scavenge, come back."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目的地：dumping_ground / commissary / dr_jackson"
+          },
+          "action": {
+            "type": "string",
+            "description": "go(默认) / scavenge / return"
+          },
+          "times": {
+            "type": "number",
+            "description": "拾荒次数，默认用完全部尝试次数"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_item",
+      "description": "通用物品/子库存工具。action=read（默认）：给 m 读捕获物品（可选 s 槽），或给 k+i 读区域物品完整状态（含生物摘要）；action=find：按 q 登记店里物品，返回捕获序号；action=sub：读捕获物品 m 的第 child 个子库存；action=children：读捕获物品 m 的全部子库存；action=put：把区域 k#i 放进捕获物品 m 的第 child 个子库存；action=take：把子库存第 i 件取到 to（默认 inv）；action=putin：把区域 k#i 放进容器 c（ps_containers 编号）；action=dmtake：把捕获物品 i 取到 to；action=moveout：把机器 m 槽 s 的东西搬到容器 c。",
+      "summary": {
+        "zh": "看物品详情 / 搬进搬出子库存。",
+        "en": "Inspect items and move items in or out of sub-inventories."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "read(默认) / find / sub / children / put / take / putin / dmtake / moveout"
+          },
+          "q": {
+            "type": "string",
+            "description": "find 用的物品 id"
+          },
+          "m": {
+            "type": "number",
+            "description": "捕获物品序号"
+          },
+          "s": {
+            "type": "number",
+            "description": "read 时的槽位（可选）"
+          },
+          "k": {
+            "type": "string",
+            "description": "区域：inv / back / showcase / front / drain 等"
+          },
+          "i": {
+            "type": "number",
+            "description": "区域里的物品下标；take 时是子库存里的下标；putin 时是源区域下标"
+          },
+          "child": {
+            "type": "number",
+            "description": "子库存序号，来自 ps_machine read 或 ps_farm read 的 child/gridChild/tankChild"
+          },
+          "to": {
+            "type": "string",
+            "description": "take 的目标区域，默认 inv"
+          },
+          "c": {
+            "type": "number",
+            "description": "putin 的容器编号，来自 ps_containers"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_machine",
+      "description": "机器窗口与槽位工具。action=find：按 q 登记机器物品（返回捕获序号）；action=read：读捕获机器 m 的槽位和槽类型；action=open：打开捕获物品 m 的内容窗口；action=buttons：列当前机器按钮（mbuttons）和界面按钮（ui）；action=press：按机器按钮（text，或 button=mbuttons 里的 i）；action=uiclick：点界面按钮（button 或 text 完全匹配）；action=put：把区域 k#i 放进机器 m 槽 s；action=take：把机器 m 槽 s 取到 to；action=toggle：切换捕获物品 m（可选槽 s）或区域 k#i；action=close：关闭所有窗口。",
+      "summary": {
+        "zh": "开机器窗口、看槽位、按按钮、放取物品。",
+        "en": "Machine windows, buttons, slots, and putting/taking items."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "find(默认?) / read / open / buttons / press / uiclick / put / take / toggle / close"
+          },
+          "q": {
+            "type": "string",
+            "description": "find 用的物品 id"
+          },
+          "m": {
+            "type": "number",
+            "description": "捕获物品/机器序号"
+          },
+          "s": {
+            "type": "number",
+            "description": "机器槽序号"
+          },
+          "text": {
+            "type": "string",
+            "description": "要按的按钮文字（press / uiclick）"
+          },
+          "button": {
+            "type": "number",
+            "description": "mbuttons.i 或 ui.buttons[].index"
+          },
+          "k": {
+            "type": "string",
+            "description": "put/toggle 的源区域"
+          },
+          "i": {
+            "type": "number",
+            "description": "put/toggle 的区域物品下标"
+          },
+          "to": {
+            "type": "string",
+            "description": "take 的目标区域，默认 inv"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_use",
+      "description": "通用物品互动。action=on/check：把源物品用到目标上（useon；check 只检查 may/can）；源用 sk+si（区域）或 sk=\"dm\"+si（捕获序号）；目标用 tk+ti（区域，或 tk=\"dm\"+ti 捕获物品）或 tm+ts（机器槽）；action=activate：激活区域 k#i；action=toggle：切换捕获 m（可选 s）或区域 k#i；action=faucet：区域 k#i 接水龙头；action=filterinstall/filterremove：给捕获容器 m 装/取滤材（安装材料来自 k#i，取出到 to）；action=useitem：单击使用区域 k#i；action=subuse：对捕获 m 的第 child 个子库存第 i 件使用源物品；action=cageuse/rasuse：对笼/RAS 宿主 m 里第 i 件使用源物品；action=liq：倒液（源 sk#si → 目标 tk#ti 或机器槽 tm#ts）；action=dump：倒空区域 k#i 的容器；action=empty：倒空机器 m 槽 s 的容器。",
+      "summary": {
+        "zh": "使用物品、激活、切换、装滤芯。",
+        "en": "Use items on targets, activate, toggle, faucet, filters."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "on / check / activate / toggle / faucet / filterinstall / filterremove / useitem / subuse / cageuse / rasuse / liq / dump / empty"
+          },
+          "sk": {
+            "type": "string",
+            "description": "源区域，默认 inv；dm 表示捕获物品"
+          },
+          "si": {
+            "type": "number",
+            "description": "源下标（捕获序号当 sk=dm）"
+          },
+          "tk": {
+            "type": "string",
+            "description": "目标区域，默认 inv；dm 表示捕获物品"
+          },
+          "ti": {
+            "type": "number",
+            "description": "目标下标（捕获序号当 tk=dm）"
+          },
+          "tm": {
+            "type": "number",
+            "description": "目标机器捕获序号（用机器槽时）"
+          },
+          "ts": {
+            "type": "number",
+            "description": "目标机器槽序号"
+          },
+          "k": {
+            "type": "string",
+            "description": "区域（activate/toggle/faucet/filterinstall/useitem 等）"
+          },
+          "i": {
+            "type": "number",
+            "description": "区域物品/子库存物品下标"
+          },
+          "m": {
+            "type": "number",
+            "description": "捕获物品序号（toggle/filter/subuse/cageuse/rasuse）"
+          },
+          "s": {
+            "type": "number",
+            "description": "槽位序号（toggle 的 m 用）"
+          },
+          "to": {
+            "type": "string",
+            "description": "filterremove 的目标区域，默认 inv"
+          },
+          "child": {
+            "type": "number",
+            "description": "subuse 的子库存序号"
+          },
+          "check": {
+            "type": "boolean",
+            "description": "true 时只检查，不执行（on/subuse/cageuse/rasuse/faucet）"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "ps_brew",
+      "description": "酿酒工具。action=state（默认）读酒瓶/催陈器 m 的发酵状态；action=start 开始发酵（force:true 跳过自检）；action=cycle 调 m 的夜间回调 days 次（酒瓶推进发酵/陈化，催陈器按电池陈化）。",
+      "summary": {
+        "zh": "看酿酒状态 / 开始发酵 / 推进发酵。",
+        "en": "Read, start, or advance brewing."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "state(默认) / start / cycle"
+          },
+          "m": {
+            "type": "number",
+            "description": "酒瓶或催陈器的捕获序号"
+          },
+          "force": {
+            "type": "boolean",
+            "description": "start 时跳过自检"
+          },
+          "days": {
+            "type": "number",
+            "description": "cycle 推进几夜，默认 1"
+          }
+        },
+        "required": [
+          "m"
+        ]
+      }
+    },
+    {
+      "name": "ps_farm",
+      "description": "养殖/水产工具。kind=cage|ras|feed|butcher。action=read（默认）读宿主状态。cage：slotput（s=dispenser|butcher，材料在 k#i）、slotget、use（对笼内第 i 件用源物品 sk#si）。ras：slotput（s=water|dispenser|butcher）、slotget、filterput（过滤槽 s=0..3，滤材在 k#i）、filterget、use。feed：feedput（原料 k#i）、feedtake（原料序号 i）、blend、empty、target（percent 0-100）、auto（on=1|0）。butcher：set（page=cage|tank，key 设置名，value 值）、run、content、copy、paste、take（输出序号 i 取到 to）。",
+      "summary": {
+        "zh": "笼子、循环水、饲料分配器、自动屠宰机。",
+        "en": "Cages, RAS, feed dispensers, auto butchers."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "cage / ras / feed / butcher"
+          },
+          "action": {
+            "type": "string",
+            "description": "read / slotput / slotget / use / filterput / filterget / feedput / feedtake / blend / empty / target / auto / set / run / content / copy / paste / take"
+          },
+          "m": {
+            "type": "number",
+            "description": "宿主捕获序号"
+          },
+          "s": {
+            "type": "string",
+            "description": "命名槽位：dispenser / butcher / water；或过滤槽 0..3"
+          },
+          "k": {
+            "type": "string",
+            "description": "区域（物品/滤材来源）"
+          },
+          "i": {
+            "type": "number",
+            "description": "区域物品下标 / 子库存物品下标 / 输出托盘下标"
+          },
+          "to": {
+            "type": "string",
+            "description": "取出的目标区域，默认 inv"
+          },
+          "sk": {
+            "type": "string",
+            "description": "use 的源区域，默认 inv"
+          },
+          "si": {
+            "type": "number",
+            "description": "use 的源下标"
+          },
+          "check": {
+            "type": "boolean",
+            "description": "use 只检查"
+          },
+          "percent": {
+            "type": "number",
+            "description": "feed target 的百分比"
+          },
+          "on": {
+            "type": "number",
+            "description": "feed auto：1 开 / 0 关"
+          },
+          "page": {
+            "type": "string",
+            "description": "butcher set 的页：cage / tank"
+          },
+          "key": {
+            "type": "string",
+            "description": "butcher set 的设置名（如 harvest / weightMin / ageMax / keepFemales）"
+          },
+          "value": {
+            "type": "string",
+            "description": "butcher set 的值"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      }
+    },
+    {
+      "name": "ps_device",
+      "description": "其他设备。kind=reactor：action=read（默认）/spend（node 为升级节点 id）；kind=cassette：action=play|stop|prev|next；kind=vending：action=cash（取回现金）/apply（用区域 k#i 的材料升级机器 m 槽 s 的核心）；kind=hopper：action=read（默认）/set（order/keep/mode/filter/color/onAdd/onMove）/unlink；kind=printer：action=read（默认）/upgrade（m 打印机，材料 k#i）。",
+      "summary": {
+        "zh": "反应堆、磁带机、售货机、进料斗。",
+        "en": "Reactor, cassette player, vending machine, hopper."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "reactor / cassette / vending / hopper / printer"
+          },
+          "action": {
+            "type": "string",
+            "description": "各设备见描述"
+          },
+          "m": {
+            "type": "number",
+            "description": "机器/物品捕获序号"
+          },
+          "node": {
+            "type": "string",
+            "description": "反应堆升级节点 id"
+          },
+          "s": {
+            "type": "number",
+            "description": "vending 核心槽序号"
+          },
+          "k": {
+            "type": "string",
+            "description": "vending 材料区域"
+          },
+          "i": {
+            "type": "number",
+            "description": "vending 材料下标"
+          },
+          "order": {
+            "type": "string",
+            "description": "hopper 顺序模式"
+          },
+          "keep": {
+            "type": "string",
+            "description": "hopper 保留数量"
+          },
+          "mode": {
+            "type": "string",
+            "description": "hopper 过滤模式"
+          },
+          "filter": {
+            "type": "string",
+            "description": "hopper 过滤列表，逗号分隔；空字符串清空；不传不改"
+          },
+          "color": {
+            "type": "string",
+            "description": "hopper 颜色编号"
+          },
+          "onAdd": {
+            "type": "string",
+            "description": "hopper onAdd 0/1"
+          },
+          "onMove": {
+            "type": "string",
+            "description": "hopper onMove 0/1"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      }
+    },
+    {
+      "name": "ps_place",
+      "description": "网格摆放。action=pos：读 k#i 当前所占格子（minX..maxX、w/h）；action=at：把 k#i 放进区域 t 的坐标 x,y；action=adj：把 k#i 摆到区域 tk 第 ti 件旁边（side=any|right|left|top|bottom）。失败会回原位；移动后下标可能变化，重新用 ps_tags / ps_place pos 查。",
+      "summary": {
+        "zh": "看格子位置 / 精确摆放 / 摆到旁边。",
+        "en": "Inspect grid position, place at coordinates, or place adjacent."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "pos / at / adj"
+          },
+          "k": {
+            "type": "string",
+            "description": "源区域，默认 inv"
+          },
+          "i": {
+            "type": "number",
+            "description": "源物品下标"
+          },
+          "t": {
+            "type": "string",
+            "description": "at 的目标区域，默认 inv"
+          },
+          "x": {
+            "type": "number",
+            "description": "目标格 x"
+          },
+          "y": {
+            "type": "number",
+            "description": "目标格 y"
+          },
+          "tk": {
+            "type": "string",
+            "description": "adj 的参照物所在区域，默认 inv"
+          },
+          "ti": {
+            "type": "number",
+            "description": "adj 的参照物下标"
+          },
+          "side": {
+            "type": "string",
+            "description": "any / right / left / top / bottom"
+          }
+        },
+        "required": [
+          "action",
+          "i"
+        ]
+      }
+    },
+    {
+      "name": "ps_preset",
+      "description": "仓储管理器预设。m 是仓储管理器的捕获序号；省略时自动用 /find q=storage_coordinator 查找。action=list（默认）/open（打开管理器窗口）/new（name,key）/rename（preset,name）/delete（preset）/add（preset，item 捕获序号，或 k+i 区域物品）/remove（preset,idx）/bind（preset,key）/toggle（preset）。key 可写 F1 或数字 KeyCode。",
+      "summary": {
+        "zh": "编组：新建、加机器、绑快捷键、打开整组。",
+        "en": "Storage coordinator presets: list, create, add items, bind, toggle."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "list / open / new / rename / delete / add / remove / bind / toggle"
+          },
+          "m": {
+            "type": "number",
+            "description": "仓储管理器捕获序号，省略则自动查找"
+          },
+          "preset": {
+            "type": "number",
+            "description": "预设下标"
+          },
+          "name": {
+            "type": "string",
+            "description": "预设名称"
+          },
+          "key": {
+            "type": "string",
+            "description": "快捷键，F1 / F2 / 数字 KeyCode"
+          },
+          "item": {
+            "type": "number",
+            "description": "add 的捕获物品序号"
+          },
+          "k": {
+            "type": "string",
+            "description": "add 的区域物品来源（没有 item 时用）"
+          },
+          "i": {
+            "type": "number",
+            "description": "add 的区域物品下标"
+          },
+          "idx": {
+            "type": "number",
+            "description": "remove 的物品下标"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_waterlab",
+      "description": "水质检测。action=test（默认）：用未使用的试纸测区域 k#i 的水（自动 find 试纸，试纸窗口会打开），返回水数据；action=scan：用捕获序号 m 的扫描仪（化学光谱仪/水质扫描仪）扫描区域 k#i 的水。测完可用 ps_water 读纯度和成分。",
+      "summary": {
+        "zh": "测水：试纸或扫描仪。",
+        "en": "Test water with a strip or scanner."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "test(默认) / scan"
+          },
+          "k": {
+            "type": "string",
+            "description": "水容器所在区域，默认 inv"
+          },
+          "i": {
+            "type": "number",
+            "description": "水容器下标"
+          },
+          "m": {
+            "type": "number",
+            "description": "scan 时扫描仪的捕获序号"
+          }
+        },
+        "required": [
+          "i"
+        ]
+      }
+    },
+    {
+      "name": "ps_stash",
+      "description": "垃圾场/出门库存。action=read（默认）读隐蔽储物格和出门时的地面/背包；put 把区域 k#i 放进储物格；take 从储物格第 i 件取到 to（默认 inv）；restore 恢复/重建储物格；repair 用源物品 sk#si 修；afterhour 读门口袋/地面库存；move 把 afterhour 的 from 第 i 件挪到 to（如 ground→pocket1）。",
+      "summary": {
+        "zh": "垃圾场储物格和出门背包。",
+        "en": "Scrapyard stash and after-hours inventory."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "read(默认) / put / take / restore / repair / afterhour / move"
+          },
+          "k": {
+            "type": "string",
+            "description": "put 的源区域，默认 inv"
+          },
+          "i": {
+            "type": "number",
+            "description": "物品下标（put 源下标 / take 储物格下标 / move 源下标）"
+          },
+          "to": {
+            "type": "string",
+            "description": "目标：take 的区域（默认 inv）/ move 的目标（默认 pocket1）"
+          },
+          "sk": {
+            "type": "string",
+            "description": "repair 的源区域，默认 inv"
+          },
+          "si": {
+            "type": "number",
+            "description": "repair 的源下标"
+          },
+          "from": {
+            "type": "string",
+            "description": "move 的源：ground / bag / backpack 等"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_ruined",
+      "description": "报废机器/废料工具。action=info（默认）读捕获机器 m（写详细日志并列出子库存）；use：对 m 机器第 g 网格（0 外部/1 内部/2 暗格）第 i 件使用工具 sk#si；act：同上但指定动作 a=screw|wirecut|wirespool|weld|pry|panel|card|dismantle|requestdismantle|activate|target|unstick；take：把第 g 网格第 i 件取到 to；compactor：把工具 sk#si 用在 tk#ti 上（废料压块机/零件整理器）。",
+      "summary": {
+        "zh": "拆报废机器、用废料工具。",
+        "en": "Dismantle ruined machines and use scrap tools."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "info(默认) / use / act / take / compactor"
+          },
+          "m": {
+            "type": "number",
+            "description": "报废机器捕获序号"
+          },
+          "g": {
+            "type": "number",
+            "description": "网格：0 外部 / 1 内部 / 2 暗格"
+          },
+          "i": {
+            "type": "number",
+            "description": "网格里的物品下标"
+          },
+          "sk": {
+            "type": "string",
+            "description": "工具所在区域，默认 inv"
+          },
+          "si": {
+            "type": "number",
+            "description": "工具下标"
+          },
+          "a": {
+            "type": "string",
+            "description": "act 的动作名"
+          },
+          "to": {
+            "type": "string",
+            "description": "take 的目标区域，默认 inv"
+          },
+          "tk": {
+            "type": "string",
+            "description": "compactor 的目标区域，默认 inv"
+          },
+          "ti": {
+            "type": "number",
+            "description": "compactor 的目标下标"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ps_gun",
+      "description": "枪械工具。action=read（默认）：读 k#i 或捕获 m 的枪；act：m 枪 + act=disassemble|lossless|refurbish|assemble|servicerepair + 材料 k#i；move：m 枪 + dir=in|out + k#i 模组（out 时 k 是目标区域）+ s 槽位；ammo：读弹药 m；ammoup：m 弹药复装机 + kind=speed|eff + 材料 k#i；offer：把 k#i 的枪拿去报价；order：读枪械订单。",
+      "summary": {
+        "zh": "枪械详情、改装、维修、弹药和订单。",
+        "en": "Guns, mods, repairs, ammo, and gun orders."
+      },
+      "tags": [
+        "write"
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "read(默认) / act / move / ammo / ammoup / offer / order"
+          },
+          "k": {
+            "type": "string",
+            "description": "物品/材料/目标区域，默认 inv"
+          },
+          "i": {
+            "type": "number",
+            "description": "区域物品下标"
+          },
+          "m": {
+            "type": "number",
+            "description": "枪/弹药/弹药复装机的捕获序号"
+          },
+          "act": {
+            "type": "string",
+            "description": "gunact 动作：disassemble / lossless / refurbish / assemble / servicerepair"
+          },
+          "dir": {
+            "type": "string",
+            "description": "gunmove 方向：in / out"
+          },
+          "s": {
+            "type": "number",
+            "description": "gunmove out 的槽位（默认 -1 自动找）"
+          },
+          "kind": {
+            "type": "string",
+            "description": "ammoup 类型：speed / eff"
+          }
+        },
+        "required": []
+      }
+    }
+  ]
+}
